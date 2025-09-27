@@ -69,8 +69,40 @@ export async function createPerk(req, res, next) {
 }
 // TODO
 // Update an existing perk by ID and validate only the fields that are being updated 
+// export async function updatePerk(req, res, next) {
+//     try {
+//     const { value, error } = perkSchema.validate(req.body);
+//     const doc = await Perk.findByIdAndUpdate(req.params.id, value);
+//     if (!doc) return res.status(404).json({ message: 'Perk not found' });
+//     res.json(doc);
+//   } catch (err) { next(err); }
+// }
+
 export async function updatePerk(req, res, next) {
-  
+  try {
+    // Remove defaults for update: only update what is sent
+    const updateSchema = Joi.object({
+      title: Joi.string().min(2),
+      description: Joi.string().allow(''),
+      category: Joi.string().valid('food','tech','travel','fitness','other'),
+      discountPercent: Joi.number().min(0).max(100),
+      merchant: Joi.string().allow('')
+    });
+
+    const { value, error } = updateSchema.validate(req.body, { stripUnknown: true });
+    if (error) return res.status(400).json({ message: error.message });
+
+    const updated = await Perk.findByIdAndUpdate(
+      req.params.id,
+      { $set: value },
+      { new: true, runValidators: true }
+    );
+
+    if (!updated) return res.status(404).json({ message: 'Perk not found' });
+    res.json({ perk: updated });
+  } catch (err) {
+    next(err);
+  }
 }
 
 
